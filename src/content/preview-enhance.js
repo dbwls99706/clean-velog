@@ -22,83 +22,9 @@
   var currentCard = null;
   var HOVER_DELAY = 150; // 더 빠른 반응성
 
-  function isFeedPage() {
-    var p = location.pathname;
-    return p === '/' || p === '/recent' || p === '/trending' || p === '/curated' || /^\/search/.test(p);
-  }
   function isPostPage() {
     var segs = location.pathname.replace(/^\//, '').replace(/\/+$/, '').split('/');
     return segs.length >= 2 && segs[0].charAt(0) === '@';
-  }
-
-  function getPostCards() {
-    var rawFound = [];
-    try {
-        var found = document.querySelectorAll(KNOWN_SELECTORS.join(','));
-        rawFound = Array.prototype.slice.call(found);
-    } catch (_) {}
-
-    var validCards = [];
-    for (var j = 0; j < rawFound.length; j++) {
-      var node = rawFound[j];
-      var postUrls = new Set();
-      var links = node.querySelectorAll('a[href^="/@"]');
-      for (var k = 0; k < links.length; k++) {
-        var href = links[k].getAttribute('href');
-        var clean = href.split(/[?#]/)[0].replace(/^https?:\/\/velog\.io/, '').replace(/^\//, '').replace(/\/+$/, '');
-        if (clean.split('/').length >= 2) postUrls.add(clean);
-      }
-      if (postUrls.size === 1) validCards.push(node);
-    }
-
-    if (validCards.length > 0) {
-      var results = [];
-      for (var r = 0; r < validCards.length; r++) {
-        var node2 = validCards[r], isChild = false, p = node2.parentElement;
-        while (p && p !== document.body) {
-          if (validCards.indexOf(p) !== -1) { isChild = true; break; }
-          p = p.parentElement;
-        }
-        if (!isChild) results.push(node2);
-      }
-      return results;
-    }
-    
-    return findPostCardsByStructure();
-  }
-
-  function findPostCardsByStructure() {
-    var results = [];
-    try {
-      var added = new WeakSet();
-      var postLinks = document.querySelectorAll('a[href^="/@"]');
-      for (var i = 0; i < postLinks.length; i++) {
-        var href = postLinks[i].getAttribute('href');
-        if (!href) continue;
-        var clean = href.split(/[?#]/)[0].replace(/^\//, '').replace(/\/+$/, '');
-        var segments = clean.split('/');
-        if (segments.length < 2) continue; // NOT a post url
-        
-        var candidate = postLinks[i];
-        for (var depth = 0; depth < 8; depth++) {
-          var parent = candidate.parentElement;
-          if (!parent || parent === document.body) break;
-          candidate = parent;
-          if (added.has(candidate)) break;
-          
-          var text = candidate.textContent || '';
-          if (!/\bby\s+\S+/.test(text)) continue;
-          if (!/(?:\d+분\s*전|방금\s*전|약?\s*\d+시간\s*전|일\s*전|\d{4}년\s*\d{1,2}월\s*\d{1,2}일)/.test(text)) continue;
-          
-          if (candidate.offsetHeight > 50 && candidate.offsetHeight < 800) {
-            added.add(candidate);
-            results.push(candidate);
-            break;
-          }
-        }
-      }
-    } catch (_) {}
-    return results;
   }
 
   function createPopover() {
@@ -170,48 +96,72 @@
     currentCard = null;
   }
 
-  function attachHoverToCards() {
-    var cards = getPostCards();
-    for (var i = 0; i < cards.length; i++) {
-      var card = cards[i];
-      if (card.dataset.cvHoverBound === '1') continue;
-      card.dataset.cvHoverBound = '1';
+  // 이벤트 위임 — 카드 바인딩 불필요, DOM 재생성에 영향받지 않음
+  var selectorStr = KNOWN_SELECTORS.join(',');
 
-      card.addEventListener('mouseenter', function(e) {
-        var self = this;
-        if (hoverTimer) clearTimeout(hoverTimer);
-        hoverTimer = setTimeout(function () { showPopover(self); }, HOVER_DELAY);
-      });
-
-      card.addEventListener('mouseleave', function(e) {
-        if (hoverTimer) clearTimeout(hoverTimer);
-        var related = e.relatedTarget;
-        if (related && popover && (related === popover || popover.contains(related))) {
-            return;
-        }
-        hidePopover();
-      });
+  function findCardFromTarget(el) {
+    var node = el;
+    // 1차: KNOWN_SELECTORS로 매칭
+    for (var depth = 0; depth < 15 && node && node !== document.body; depth++) {
+      try { if (node.matches && node.matches(selectorStr)) return node; } catch(_) {}
+      node = node.parentElement;
     }
+    // 2차: 포스트 링크(a[href^="/@"])를 포함하는 가장 작은 컨테이너
+    node = el;
+    for (var d2 = 0; d2 < 15 && node && node !== document.body; d2++) {
+      if (node.nodeType === 1 && node.querySelector && node.querySelector('a[href^="/@"]')) {
+        // 포스트 링크가 있고, 카드처럼 생긴 크기인지 확인
+        if (node.offsetHeight > 50 && node.offsetHeight < 800 && node.offsetWidth > 100) {
+          return node;
+        }
+      }
+      node = node.parentElement;
+    }
+    return null;
+  }
+
+  var delegated = false;
+  function setupDelegation() {
+    if (delegated) return;
+    delegated = true;
+
+    document.body.addEventListener('mouseover', function(e) {
+      if (isPostPage()) return;
+      var card = findCardFromTarget(e.target);
+      if (!card || card === currentCard) return;
+
+      if (hoverTimer) clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(function() { showPopover(card); }, HOVER_DELAY);
+    });
+
+    document.body.addEventListener('mouseout', function(e) {
+      var card = findCardFromTarget(e.target);
+      if (!card && e.target !== popover && !(popover && popover.contains(e.target))) return;
+
+      var related = e.relatedTarget;
+      // 같은 카드 내 이동이면 무시
+      if (card && related && card.contains(related)) return;
+      // 팝오버로 이동이면 무시
+      if (related && popover && (related === popover || popover.contains(related))) return;
+      // 팝오버에서 카드로 이동이면 무시
+      if (currentCard && related && currentCard.contains(related)) return;
+
+      if (hoverTimer) clearTimeout(hoverTimer);
+      hidePopover();
+    });
   }
 
   function init() {
     if (isPostPage()) return;
-    
-    // 초기 바인딩
-    if (isFeedPage()) attachHoverToCards();
+    setupDelegation();
   }
 
   var lastUrl = location.href;
-  var hoverBindTimer = null;
   var navObs = new MutationObserver(function () {
     if (location.href !== lastUrl) {
       lastUrl = location.href;
       hidePopover();
     }
-    if (hoverBindTimer) clearTimeout(hoverBindTimer);
-    hoverBindTimer = setTimeout(function () {
-        if (isFeedPage()) attachHoverToCards();
-    }, 150);
   });
 
   if (document.body) {

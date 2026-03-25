@@ -98,3 +98,17 @@
 
 .cv-native-subinfo { display: flex; align-items: center; font-size: 13px; color: #868e96; }
 .cv-native-stats { display: flex; align-items: center; margin-left: 14px; gap: 14px; }
+
+/* Progress Bar */
+.cv-fetch-progress-bar {
+  width: 320px; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px;
+  overflow: hidden; margin-bottom: 16px;
+}
+[data-theme="light"] .cv-fetch-progress-bar, body:not([data-theme="dark"]) .cv-fetch-progress-bar { background: #e9ecef; }
+.cv-fetch-progress-fill {
+  height: 100%; width: 0%; background: #20c997; border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+/* Scroll sentinel */
+#cv-scroll-sentinel { width: 100%; flex-shrink: 0; }

@@ -3,7 +3,7 @@
   "name": "Clean Velog",
   "version": "2.0.0",
   "author": "dbwls99706",
-  "description": "벨로그 스팸 필터링 + 완전한 검색 정렬 + 플로팅 북마크 + 팔로우 피드 동기화",
+  "description": "벨로그 스팸 필터링 + 검색 정렬 + 플로팅 북마크 + 미리보기 강화",
   "permissions": ["storage", "alarms", "notifications"],
   "host_permissions": ["https://velog.io/*"],
   "action": {

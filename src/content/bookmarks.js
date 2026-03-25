@@ -55,9 +55,29 @@
     if (h1) title = h1.textContent.trim();
     if (!title) title = document.title || '';
 
+    // display_name 우선, 없으면 username(ID) fallback
     var author = '';
-    var pathMatch = location.pathname.match(/^\/@([^/]+)/);
-    if (pathMatch) author = pathMatch[1];
+    // Velog 포스트 페이지의 유저 프로필 영역에서 이름 추출
+    var userLink = document.querySelector('a[href^="/@"] [class*="username"], a[href^="/@"] [class*="UserName"], a[href^="/@"] [class*="user-name"]');
+    if (userLink) author = userLink.textContent.trim();
+    if (!author) {
+      // fallback: 프로필 영역의 링크 텍스트
+      var profileLinks = document.querySelectorAll('a[href^="/@"]');
+      for (var i = 0; i < profileLinks.length; i++) {
+        var href = profileLinks[i].getAttribute('href') || '';
+        if (/^\/@[^/]+$/.test(href)) {
+          var txt = profileLinks[i].textContent.trim();
+          if (txt && txt.length < 50 && txt.indexOf('\n') === -1) {
+            author = txt;
+            break;
+          }
+        }
+      }
+    }
+    if (!author) {
+      var pathMatch = location.pathname.match(/^\/@([^/]+)/);
+      if (pathMatch) author = decodeURIComponent(pathMatch[1]);
+    }
 
     var thumbnail = '';
     var ogImg = document.querySelector('meta[property="og:image"]');
@@ -233,10 +253,23 @@
             var title = '';
             var h = parentCard.querySelector('h2, h3, h4');
             if (h) title = h.textContent.trim();
-            var authorMatch = url.match(/^\/@([^/]+)/);
+            // display_name 추출: 카드 내 유저 링크 텍스트
+            var author = '';
+            var userLinks = parentCard.querySelectorAll('a[href^="/@"]');
+            for (var ul = 0; ul < userLinks.length; ul++) {
+              var uHref = userLinks[ul].getAttribute('href') || '';
+              if (/^\/@[^/]+$/.test(uHref)) {
+                var uTxt = userLinks[ul].textContent.trim();
+                if (uTxt && uTxt.length < 50) { author = uTxt; break; }
+              }
+            }
+            if (!author) {
+              var authorMatch = url.match(/^\/@([^/]+)/);
+              if (authorMatch) author = decodeURIComponent(authorMatch[1]);
+            }
             bookmarks[url] = {
               title: title || url,
-              author: authorMatch ? authorMatch[1] : '',
+              author: author,
               thumbnail: '',
               savedAt: Date.now(),
               tags: [],

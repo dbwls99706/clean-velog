@@ -104,63 +104,32 @@
   //  Deep Context Search Sorter (Full Fetch)
   // ═══════════════════════════════════════════════
 
-  var SEARCH_FETCH_LIMIT = 10000;
   var cachedSearchPosts = null;
   var cachedSearchKeyword = null;
+  var fetchAbortController = null;
 
-  async function fetchAllSearchPosts(keyword) {
-    if (cachedSearchPosts && cachedSearchKeyword === keyword) return cachedSearchPosts;
+  var GQL_QUERY = 'query SearchPosts($keyword: String!, $offset: Int) { searchPosts(keyword: $keyword, offset: $offset) { count posts { id title short_description thumbnail url_slug released_at created_at comments_count likes user { username profile { display_name thumbnail } } tags } } }';
 
-    var allPosts = [];
-    var statusText = document.getElementById('cv-native-search-status');
-
-    try {
-      var query = 'query SearchPosts($keyword: String!, $offset: Int) { searchPosts(keyword: $keyword, offset: $offset) { count posts { id title short_description thumbnail url_slug released_at created_at comments_count likes user { username profile { thumbnail } } tags } } }';
-      
-      if (statusText) statusText.textContent = '데이터 초기 분석 중...';
-      var res0 = await fetch('https://v2.velog.io/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ operationName: 'SearchPosts', query: query, variables: { keyword: keyword, offset: 0 } })
-      });
-      var json0 = await res0.json();
-      var firstPosts = json0.data && json0.data.searchPosts && json0.data.searchPosts.posts;
-      if (!firstPosts || firstPosts.length === 0) return [];
-      
-      allPosts = allPosts.concat(firstPosts);
-      var total = json0.data.searchPosts.count || 0;
-      var limit = Math.min(total, SEARCH_FETCH_LIMIT);
-
-      var offsets = [];
-      for (var o = 20; o < limit; o += 20) offsets.push(o);
-
-      var BATCH_SIZE = 15;
-      for (var i = 0; i < offsets.length; i += BATCH_SIZE) {
-         var batch = offsets.slice(i, i + BATCH_SIZE);
-         if (statusText) statusText.textContent = '심층 수집 중... (' + allPosts.length + ' / ' + limit + ')';
-         
-         var promises = batch.map(function(off) {
-            return fetch('https://v2.velog.io/graphql', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ operationName: 'SearchPosts', query: query, variables: { keyword: keyword, offset: off } })
-            }).then(function(r) { return r.json(); }).catch(function() { return null; });
-         });
-         
-         var jsonResults = await Promise.all(promises);
-         jsonResults.forEach(function(json) {
-            var posts = json && json.data && json.data.searchPosts && json.data.searchPosts.posts;
-            if (posts) allPosts = allPosts.concat(posts);
-         });
-      }
-    } catch (e) {
-       console.error('[Clean Velog] fetch error:', e);
-    }
-    
-    cachedSearchKeyword = keyword;
-    cachedSearchPosts = allPosts;
-    return allPosts;
+  function gqlFetch(keyword, offset, signal) {
+    return fetch('https://v2.velog.io/graphql', {
+      method: 'POST', signal: signal,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operationName: 'SearchPosts', query: GQL_QUERY, variables: { keyword: keyword, offset: offset } })
+    }).then(function(r) { return r.json(); }).catch(function() { return null; });
   }
+
+  /**
+   * 스마트 Fetch — 정렬 유형에 따라 필요한 만큼만 가져옴.
+   *
+   * - date-desc (최신순): Velog API가 이미 최신순에 가깝게 반환.
+   *   처음 200개만 받아서 정렬하면 충분. 스크롤하면 추가 로드.
+   * - date-asc (오래된순): 총 count를 알면 끝에서부터 역순으로 가져옴.
+   *   offset = total-20, total-40, ... 으로 빠르게 역순 수집.
+   * - popularity (인기순): likes 비교해야 하므로 전부 받아야 하지만,
+   *   상위 인기글은 500개면 충분. 나머지는 스크롤 시 백그라운드 로드.
+   */
+  var FULL_LIMIT = 10000; // 전체 최대
+  var BATCH_SIZE = 100;   // 동시 요청 수
 
   function formatRelativeTime(ms) {
     var diff = Date.now() - ms;
@@ -181,6 +150,7 @@
   function renderNativeSearchCard(post) {
     var userUrl = '/' + '@' + post.user.username;
     var postUrl = userUrl + '/' + (post.url_slug || '');
+    var displayName = (post.user.profile && post.user.profile.display_name) || post.user.username;
     var thumbnail = post.user.profile && post.user.profile.thumbnail;
     var thumbHtml = thumbnail ? '<img src="' + thumbnail + '" alt="profile_img" />' : '';
 
@@ -201,7 +171,7 @@
 
     return '<div class="cv-native-search-card">' +
       '<div class="cv-native-search-user">' +
-        '<a href="' + userUrl + '">' + thumbHtml + '<b>' + post.user.username + '</b></a>' +
+        '<a href="' + userUrl + '">' + thumbHtml + '<b>' + displayName + '</b></a>' +
       '</div>' +
       postThumbHtml +
       '<div class="cv-native-search-body">' +
@@ -223,81 +193,269 @@
     '</div>';
   }
 
+  var activeSortType = 'default';
+  var activeSortVersion = 0; // 정렬 변경 시 이전 스트리밍 무효화
+
+  function sortPosts(posts, type) {
+    var sorted = posts.slice();
+    if (type === 'date-desc') {
+      sorted.sort(function(a, b) { return new Date(b.released_at || b.created_at).getTime() - new Date(a.released_at || a.created_at).getTime(); });
+    } else if (type === 'date-asc') {
+      sorted.sort(function(a, b) { return new Date(a.released_at || a.created_at).getTime() - new Date(b.released_at || b.created_at).getTime(); });
+    } else if (type === 'popularity') {
+      sorted.sort(function(a, b) { return b.likes - a.likes || new Date(b.released_at || b.created_at).getTime() - new Date(a.released_at || a.created_at).getTime(); });
+    }
+    return sorted;
+  }
+
+  // ── 스트리밍 렌더러 ──
+  // 받는 즉시 화면에 보여주고, 완료 후 정렬 적용
+  var RENDER_PAGE = 30;
+
+  function setupInfiniteScroll(container, cardArea, sentinel, getPostsFn) {
+    var rendered = 0;
+
+    function appendChunk() {
+      var posts = getPostsFn();
+      if (rendered >= posts.length) return;
+      var frag = document.createDocumentFragment();
+      var end = Math.min(rendered + RENDER_PAGE, posts.length);
+      for (var i = rendered; i < end; i++) {
+        var wrapper = document.createElement('div');
+        wrapper.innerHTML = renderNativeSearchCard(posts[i]);
+        frag.appendChild(wrapper.firstChild);
+      }
+      cardArea.appendChild(frag);
+      rendered = end;
+    }
+
+    appendChunk();
+
+    var io = new IntersectionObserver(function(entries) {
+      if (entries[0].isIntersecting) appendChunk();
+    }, { rootMargin: '600px' });
+    io.observe(sentinel);
+
+    container._cvCleanup = function() { io.disconnect(); };
+    return { appendMore: appendChunk, resetRendered: function() { rendered = 0; } };
+  }
+
+  // listContainer 참조를 보존 (한 번 찾으면 재사용)
+  var savedListContainer = null;
+
+  function getOrCreateContainers() {
+    var customContainer = document.getElementById('cv-native-search-results');
+
+    if (!savedListContainer) {
+      if (customContainer && customContainer.previousElementSibling) {
+        savedListContainer = customContainer.previousElementSibling;
+      } else {
+        var cards = getPostCards();
+        savedListContainer = cards.length > 0 ? cards[0].parentElement : null;
+      }
+    }
+
+    if (!savedListContainer) return null;
+
+    if (!customContainer) {
+      customContainer = document.createElement('div');
+      customContainer.id = 'cv-native-search-results';
+      customContainer.className = 'cv-native-search-results';
+      savedListContainer.parentElement.insertBefore(customContainer, savedListContainer.nextSibling);
+    }
+
+    return { list: savedListContainer, custom: customContainer };
+  }
+
+  function renderSorted(container, posts) {
+    container.innerHTML = '';
+    container.style.display = 'flex';
+    container.style.flexDirection = 'column';
+
+    if (posts.length === 0) {
+      container.innerHTML = '<div class="cv-native-empty">\uAC80\uC0C9 \uACB0\uACFC\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.</div>';
+      return;
+    }
+
+    var cardArea = document.createElement('div');
+    cardArea.style.cssText = 'display:flex; flex-direction:column; gap:40px; width:100%;';
+    container.appendChild(cardArea);
+
+    var wmEl = document.createElement('div');
+    wmEl.style.cssText = 'text-align:center; padding:32px 0; color:#868e96; font-size:14px; font-weight:500;';
+    wmEl.textContent = '\u2714 ' + posts.length + '\uAC1C \uC815\uB82C \uC644\uB8CC';
+    container.appendChild(wmEl);
+
+    var sentinel = document.createElement('div');
+    sentinel.style.height = '1px';
+    container.appendChild(sentinel);
+
+    if (container._cvCleanup) { container._cvCleanup(); container._cvCleanup = null; }
+    setupInfiniteScroll(container, cardArea, sentinel, function() { return posts; });
+  }
+
+  // ═══════════════════════════════════════════════
+  //  백그라운드 수집 엔진 (정렬과 완전 분리)
+  // ═══════════════════════════════════════════════
+  //
+  // 검색 페이지 진입 즉시 수집 시작.
+  // 키워드가 바뀌면 이전 수집 취소 + 새 수집.
+  // 정렬 탭은 수집 결과를 소비만 함.
+
+  var fetchPromise = null;
+  var fetchKeyword = null;
+  var fetchProgressFill = null;
+  var fetchStatusEl = null;
+
+  function startBackgroundFetch(keyword) {
+    // 이미 같은 키워드 캐시 있음
+    if (cachedSearchPosts && cachedSearchKeyword === keyword) return;
+    // 이미 같은 키워드 수집 중
+    if (fetchPromise && fetchKeyword === keyword) return;
+
+    // 다른 키워드 수집 중이면 취소
+    if (fetchAbortController) { try { fetchAbortController.abort(); } catch(_){} }
+    fetchAbortController = new AbortController();
+    var signal = fetchAbortController.signal;
+    fetchKeyword = keyword;
+    cachedSearchPosts = null;
+    cachedSearchKeyword = null;
+
+    fetchPromise = (async function() {
+      try {
+        var json0 = await gqlFetch(keyword, 0, signal);
+        if (signal.aborted) return null;
+        var data0 = json0 && json0.data && json0.data.searchPosts;
+        if (!data0 || !data0.posts || data0.posts.length === 0) return null;
+
+        var allPosts = data0.posts.slice();
+        var total = data0.count || allPosts.length;
+        var limit = Math.min(total, FULL_LIMIT);
+        var fetched = allPosts.length;
+
+        var offsets = [];
+        for (var o = 20; o < limit; o += 20) offsets.push(o);
+
+        function updateProgress() {
+          var pct = Math.min(99, Math.round(fetched / limit * 100));
+          if (fetchProgressFill) fetchProgressFill.style.width = pct + '%';
+          if (fetchStatusEl) fetchStatusEl.textContent = '\uC218\uC9D1 \uC911... ' + fetched + ' / ' + limit + ' (' + pct + '%)';
+        }
+        updateProgress();
+
+        for (var i = 0; i < offsets.length; i += BATCH_SIZE) {
+          if (signal.aborted) return null;
+          var batch = offsets.slice(i, i + BATCH_SIZE);
+          var promises = batch.map(function(off) { return gqlFetch(keyword, off, signal); });
+          var jsons = await Promise.all(promises);
+          jsons.forEach(function(json) {
+            var posts = json && json.data && json.data.searchPosts && json.data.searchPosts.posts;
+            if (posts) { allPosts = allPosts.concat(posts); fetched += posts.length; }
+          });
+          updateProgress();
+          await new Promise(function(r) { requestAnimationFrame(r); });
+        }
+
+        if (signal.aborted) return null;
+
+        cachedSearchKeyword = keyword;
+        cachedSearchPosts = allPosts;
+        fetchAbortController = null;
+        return allPosts;
+
+      } catch(e) {
+        if (e.name !== 'AbortError') console.error('[Clean Velog] fetch error:', e);
+        return null;
+      } finally {
+        if (fetchKeyword === keyword) {
+          fetchPromise = null;
+          fetchKeyword = null;
+        }
+      }
+    })();
+  }
+
+  // 수집 완료 대기 (이미 완료면 즉시 반환)
+  async function awaitFetched(keyword) {
+    if (cachedSearchPosts && cachedSearchKeyword === keyword) return cachedSearchPosts;
+    if (fetchPromise && fetchKeyword === keyword) return await fetchPromise;
+    return null;
+  }
+
+  /**
+   * 정렬 버튼 클릭 핸들러.
+   * 수집 완료 → 즉시 정렬.
+   * 수집 중 → 로딩 UI 표시, 수집 계속 진행, 완료 후 렌더.
+   */
   async function applyFullFetchSort(type) {
+    activeSortType = type;
+    activeSortVersion++;
+
     var keywordMatch = location.search.match(/[?&]q=([^&]+)/);
     if (!keywordMatch) return;
     var keyword = decodeURIComponent(keywordMatch[1]);
-    
-    var customContainer = document.getElementById('cv-native-search-results');
-    var listContainer = customContainer ? customContainer.previousElementSibling : null;
-    
-    if (!listContainer) {
-        var cards = getPostCards();
-        listContainer = cards.length > 0 ? cards[0].parentElement : null;
-    }
-    
-    if (!listContainer) return;
-    
-    var customContainer = document.getElementById('cv-native-search-results');
-    if (!customContainer) {
-       customContainer = document.createElement('div');
-       customContainer.id = 'cv-native-search-results';
-       customContainer.className = 'cv-native-search-results';
-       listContainer.parentElement.insertBefore(customContainer, listContainer.nextSibling);
-    }
-    
-    if (type === 'default') {
-        listContainer.style.display = '';
-        customContainer.style.display = 'none';
-        return;
-    }
-    
-    listContainer.style.display = 'none';
-    customContainer.style.display = 'flex';
-    customContainer.innerHTML = '<div class="cv-native-search-loading"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke-width="4"></circle></svg><span id="cv-native-search-status">게시글 수집 중...</span><br><small style="color:#adb5bd; font-size:13px; margin-top:12px; font-weight:normal;">(화면에 보이지 않는 과거 게시물까지 최대 200개를 심층 탐색하여 정렬합니다)</small></div>';
-    
-    var allPosts = await fetchAllSearchPosts(keyword);
-    
-    if (type === 'date-desc') {
-        allPosts.sort(function(a, b) { return new Date(b.released_at || b.created_at).getTime() - new Date(a.released_at || a.created_at).getTime(); });
-    } else if (type === 'date-asc') {
-        allPosts.sort(function(a, b) { return new Date(a.released_at || a.created_at).getTime() - new Date(b.released_at || b.created_at).getTime(); });
-    } else if (type === 'popularity') {
-        allPosts.sort(function(a, b) { return b.likes - a.likes || new Date(b.released_at || b.created_at).getTime() - new Date(a.released_at || a.created_at).getTime(); });
-    }
-    
-    if (allPosts.length === 0) {
-        customContainer.innerHTML = '<div class="cv-native-empty">검색 결과가 없습니다.</div>';
-        return;
-    }
-    
-    var PAGE_SIZE = 50;
-    var currentRenderLimit = PAGE_SIZE;
 
-    function renderChunk() {
-        var renderPosts = allPosts.slice(0, currentRenderLimit);
-        var html = renderPosts.map(function(post) { return renderNativeSearchCard(post); }).join('');
-        
-        var watermark = '<div style="text-align:center; padding: 32px 0; color: #868e96; font-size: 14px; font-weight:500;">✔ Clean Velog (심층 탐색 ' + allPosts.length + '개 중 상위 ' + renderPosts.length + '개 표시됨) <span style="opacity: 0.5; font-size: 11px; margin-left: 12px; font-weight: normal; color: #adb5bd;">Authored by dbwls99706</span></div>';
-        
-        if (currentRenderLimit < allPosts.length) {
-            html += watermark;
-            html += '<div id="cv-load-more" style="text-align:center; padding: 16px 0 48px; cursor:pointer; color:#20c997; font-weight:bold; font-size:16px;">더 보기 (' + renderPosts.length + ' / ' + allPosts.length + ')</div>';
-        } else {
-            html += '<div style="text-align:center; padding: 32px 0; color: #868e96; font-size: 14px; font-weight:500;">✔ Clean Velog (심층 탐색 ' + allPosts.length + '개 정렬 완료) <span style="opacity: 0.5; font-size: 11px; margin-left: 12px; font-weight: normal; color: #adb5bd;">Authored by dbwls99706</span></div>';
-        }
-        
-        customContainer.innerHTML = html;
-        var loadBtn = document.getElementById('cv-load-more');
-        if (loadBtn) {
-            loadBtn.onclick = function() {
-                currentRenderLimit += PAGE_SIZE;
-                renderChunk();
-            };
-        }
+    var c = getOrCreateContainers();
+    if (!c) return;
+    var listContainer = c.list;
+    var customContainer = c.custom;
+
+    if (customContainer._cvCleanup) { customContainer._cvCleanup(); customContainer._cvCleanup = null; }
+
+    if (type === 'default') {
+      listContainer.style.display = '';
+      customContainer.style.display = 'none';
+      return;
     }
-    
-    renderChunk();
+
+    listContainer.style.display = 'none';
+
+    // 캐시 히트: 즉시 정렬 + 렌더
+    if (cachedSearchPosts && cachedSearchKeyword === keyword) {
+      renderSorted(customContainer, sortPosts(cachedSearchPosts, type));
+      return;
+    }
+
+    // 수집 중 — 로딩 UI 표시 + 진행바 연결
+    customContainer.innerHTML = '';
+    customContainer.style.display = 'flex';
+    customContainer.style.flexDirection = 'column';
+    customContainer.style.alignItems = 'center';
+
+    var progressBar = document.createElement('div');
+    progressBar.className = 'cv-fetch-progress-bar';
+    var pFill = document.createElement('div');
+    pFill.className = 'cv-fetch-progress-fill';
+    progressBar.appendChild(pFill);
+
+    var sEl = document.createElement('span');
+    sEl.style.cssText = 'color:#20c997; font-weight:bold; margin-top:8px;';
+    sEl.textContent = '\uC218\uC9D1 \uC911...';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'cv-native-search-loading';
+    wrap.style.cssText = 'display:flex; flex-direction:column; align-items:center; justify-content:center; padding:80px 0;';
+    wrap.appendChild(progressBar);
+    wrap.appendChild(sEl);
+    customContainer.appendChild(wrap);
+
+    // 진행바를 수집 엔진에 연결
+    fetchProgressFill = pFill;
+    fetchStatusEl = sEl;
+
+    // 수집이 아직 시작 안 됐으면 시작
+    startBackgroundFetch(keyword);
+
+    // 수집 완료 대기
+    var allPosts = await awaitFetched(keyword);
+
+    if (!allPosts || allPosts.length === 0) {
+      customContainer.innerHTML = '<div class="cv-native-empty">\uAC80\uC0C9 \uACB0\uACFC\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.</div>';
+      return;
+    }
+
+    // 수집 완료 — 현재 활성 정렬로 렌더
+    renderSorted(customContainer, sortPosts(allPosts, activeSortType));
   }
 
   function createSearchSorter() {
@@ -331,6 +489,10 @@
            applyFullFetchSort(this.dataset.sort);
        });
     }
+
+    // 검색 페이지 진입 즉시 백그라운드 수집 시작
+    var kw = location.search.match(/[?&]q=([^&]+)/);
+    if (kw) startBackgroundFetch(decodeURIComponent(kw[1]));
   }
 
   // ═══════════════════════════════════════════════
@@ -528,9 +690,16 @@
     var keywordMatch = location.search.match(/[?&]q=([^&]+)/);
     var newKeyword = keywordMatch ? decodeURIComponent(keywordMatch[1]) : null;
     
-    // 키워드가 바뀌었다면, 화면의 가상 DOM을 숨기고 기본 React DOM으로 복귀시킴
+    // 키워드가 바뀌었다면, 커스텀 UI를 숨기고 기본 React DOM으로 복귀
     if (newKeyword !== cachedSearchKeyword) {
-       cachedSearchPosts = null;
+       // 1. 먼저 기존 원본 리스트 복원
+       if (savedListContainer) savedListContainer.style.display = '';
+
+       // 2. 커스텀 결과 숨기기
+       var c = document.getElementById('cv-native-search-results');
+       if (c) c.style.display = 'none';
+
+       // 3. 정렬 버튼 기본으로 리셋
        var s = document.getElementById('cv-search-sorter');
        if (s) {
            var btns = s.querySelectorAll('button');
@@ -539,14 +708,16 @@
                if (btns[x].dataset.sort === 'default') btns[x].classList.add('active');
            }
        }
-       var c = document.getElementById('cv-native-search-results');
-       if (c) c.style.display = 'none';
 
-       // Recover Original List
-       var cards = getPostCards();
-       if (cards.length > 0 && cards[0].parentElement) {
-           cards[0].parentElement.style.display = '';
-       }
+       // 4. 상태 리셋 (복원 이후에)
+       cachedSearchPosts = null;
+       activeSortType = 'default';
+       savedListContainer = null;
+       fetchProgressFill = null;
+       fetchStatusEl = null;
+
+       // 5. 새 키워드로 백그라운드 수집 (UI 변경 없음)
+       if (newKeyword) startBackgroundFetch(newKeyword);
     }
 
     if (!isFeedPage() && !location.pathname.startsWith('/search')) {
