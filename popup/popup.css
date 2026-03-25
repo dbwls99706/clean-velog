@@ -1,0 +1,269 @@
+/* Clean Velog — Popup Styles v2.0 */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  width: 360px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #1a1a2e;
+  color: #e0e0e0;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+.container { padding: 16px; }
+
+/* Header */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.logo { display: flex; align-items: center; gap: 8px; }
+.logo-icon { font-size: 18px; }
+.logo h1 { font-size: 16px; font-weight: 700; color: #fff; letter-spacing: -0.3px; }
+
+/* Toggle */
+.toggle {
+  position: relative; display: inline-block; width: 42px; height: 22px; cursor: pointer;
+}
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute; inset: 0; background: #333; border-radius: 22px; transition: 0.3s;
+}
+.toggle-slider::before {
+  content: ''; position: absolute; width: 16px; height: 16px;
+  left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.3s;
+}
+.toggle input:checked + .toggle-slider { background: #20c997; }
+.toggle input:checked + .toggle-slider::before { transform: translateX(20px); }
+
+.toggle-sm { width: 34px; height: 18px; }
+.toggle-sm .toggle-slider::before { width: 12px; height: 12px; }
+.toggle-sm input:checked + .toggle-slider::before { transform: translateX(16px); }
+
+/* Tab Navigation */
+.tab-nav {
+  display: flex; gap: 2px; margin-bottom: 14px;
+  background: rgba(255, 255, 255, 0.04); border-radius: 8px; padding: 3px;
+}
+
+.tab-btn {
+  flex: 1; padding: 6px 8px; border: none; border-radius: 6px;
+  background: transparent; color: #888; font-size: 11px; font-weight: 500;
+  cursor: pointer; transition: all 0.15s; font-family: inherit;
+}
+
+.tab-btn:hover { color: #ccc; }
+.tab-btn.active { background: rgba(32, 201, 151, 0.15); color: #20c997; font-weight: 600; }
+
+/* Tab Panels */
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.username-input-wrap { display: flex; align-items: center; }
+.at-sign {
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+  border-right: none; border-radius: 8px 0 0 8px; padding: 6px 7px 6px 9px;
+  color: #20c997; font-size: 12px; font-weight: 600;
+}
+.username-input-wrap input {
+  flex: 1; padding: 6px 8px; background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12); border-left: none; border-right: none;
+  border-radius: 0; color: #e0e0e0; font-size: 12px; outline: none; transition: border-color 0.2s;
+}
+.username-input-wrap input:focus { border-color: #20c997; }
+.username-input-wrap input::placeholder { color: #555; }
+.username-input-wrap .btn { border-radius: 0 8px 8px 0; }
+
+/* Stats */
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.stat-card {
+  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px; padding: 10px; text-align: center;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.stat-value { font-size: 20px; font-weight: 700; color: #20c997; }
+.stat-label { font-size: 10px; color: #888; }
+
+/* Actions */
+.actions { margin-bottom: 12px; }
+
+/* Buttons */
+.btn {
+  display: block; width: 100%; padding: 8px 12px; border: none; border-radius: 8px;
+  font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; font-family: inherit;
+}
+.btn-primary { background: #20c997; color: #1a1a2e; }
+.btn-primary:hover { background: #38d9a9; }
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.07); color: #ccc;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.btn-secondary:hover { background: rgba(255, 255, 255, 0.11); color: #fff; }
+.btn-sm { width: auto; padding: 6px 12px; font-size: 11px; flex-shrink: 0; }
+
+/* Section common */
+.section-desc { font-size: 10px; color: #666; margin-bottom: 8px; }
+h2 { font-size: 12px; font-weight: 600; color: #fff; margin-bottom: 2px; }
+
+/* Keywords */
+.keywords-section {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  padding-top: 12px; margin-bottom: 12px;
+}
+.keyword-input-wrap { display: flex; gap: 6px; margin-bottom: 8px; }
+.keyword-input-wrap input {
+  flex: 1; padding: 6px 8px; background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px;
+  color: #e0e0e0; font-size: 12px; outline: none; transition: border-color 0.2s; font-family: inherit;
+}
+.keyword-input-wrap input:focus { border-color: #20c997; }
+.keyword-input-wrap input::placeholder { color: #555; }
+.keyword-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.keyword-tag {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: rgba(32, 201, 151, 0.12); color: #20c997;
+  padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 500;
+}
+.keyword-tag .remove {
+  background: none; border: none; color: inherit; cursor: pointer; opacity: 0.6;
+  font-size: 13px; line-height: 1; padding: 0 2px; transition: opacity 0.15s; font-family: inherit;
+}
+.keyword-tag .remove:hover { opacity: 1; }
+
+/* ═══════════════════════════════════════════════ */
+/*  북마크 탭                                       */
+/* ═══════════════════════════════════════════════ */
+
+.bookmark-section { margin-bottom: 12px; }
+
+.bookmark-search {
+  width: 100%; padding: 6px 10px; background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px;
+  color: #e0e0e0; font-size: 12px; outline: none; margin-bottom: 8px; font-family: inherit;
+}
+.bookmark-search:focus { border-color: #20c997; }
+.bookmark-search::placeholder { color: #555; }
+
+.bookmark-list { max-height: 300px; overflow-y: auto; }
+
+.bookmark-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px; border-radius: 8px; transition: background 0.15s;
+}
+.bookmark-item:hover { background: rgba(255, 255, 255, 0.04); }
+
+.bookmark-link {
+  flex: 1; text-decoration: none; color: inherit; min-width: 0;
+}
+.bookmark-title {
+  font-size: 12px; font-weight: 500; color: #e0e0e0; line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bookmark-meta { font-size: 10px; color: #666; margin-top: 2px; }
+
+.bookmark-delete {
+  background: none; border: none; color: #666; cursor: pointer;
+  font-size: 16px; padding: 2px 4px; transition: color 0.15s; flex-shrink: 0;
+}
+.bookmark-delete:hover { color: #e74c3c; }
+
+.empty-state {
+  font-size: 11px; color: #555; text-align: center; padding: 20px 0;
+}
+
+/* ═══════════════════════════════════════════════ */
+/*  팔로우 탭                                       */
+/* ═══════════════════════════════════════════════ */
+
+.follow-section { margin-bottom: 12px; }
+.follow-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+
+.follow-input-wrap {
+  display: flex; align-items: center; margin-bottom: 8px;
+}
+
+.follow-list { max-height: 200px; overflow-y: auto; margin-bottom: 10px; }
+
+.follow-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 8px; border-radius: 6px; transition: background 0.15s;
+}
+.follow-item:hover { background: rgba(255, 255, 255, 0.04); }
+
+.follow-name {
+  font-size: 12px; color: #20c997; text-decoration: none; font-weight: 500;
+}
+.follow-name:hover { text-decoration: underline; }
+
+.follow-delete {
+  background: none; border: none; color: #666; cursor: pointer;
+  font-size: 14px; padding: 0 4px; transition: color 0.15s;
+}
+.follow-delete:hover { color: #e74c3c; }
+
+.follow-interval {
+  display: flex; align-items: center; gap: 8px;
+  padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.follow-interval label { font-size: 11px; color: #888; display: flex; align-items: center; gap: 6px; }
+.follow-interval select {
+  padding: 4px 6px; background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 6px;
+  color: #e0e0e0; font-size: 11px; outline: none;
+}
+
+/* ═══════════════════════════════════════════════ */
+/*  설정 탭                                         */
+/* ═══════════════════════════════════════════════ */
+
+.settings-section { margin-bottom: 16px; }
+
+.theme-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px;
+}
+
+.theme-card {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px; border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px; background: transparent; cursor: pointer;
+  transition: all 0.15s; font-family: inherit;
+}
+.theme-card:hover { border-color: rgba(32, 201, 151, 0.3); }
+.theme-card.active { border-color: #20c997; background: rgba(32, 201, 151, 0.08); }
+
+.theme-preview {
+  width: 40px; height: 28px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.theme-default { background: linear-gradient(135deg, #1e1e2e, #2d2d44); }
+.theme-sepia { background: linear-gradient(135deg, #f4ecd8, #d4a574); }
+.theme-midnight { background: linear-gradient(135deg, #0d1117, #161b22); }
+.theme-forest { background: linear-gradient(135deg, #1a2e1a, #4caf50); }
+
+.theme-name { font-size: 10px; color: #999; }
+.theme-card.active .theme-name { color: #20c997; }
+
+/* 단축키 */
+.shortcut-list { margin-top: 8px; }
+.shortcut-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 4px 0; font-size: 11px; color: #999;
+}
+.shortcut-item kbd {
+  display: inline-block; min-width: 24px; padding: 2px 6px; text-align: center;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 4px; color: #e0e0e0; font-size: 10px; font-family: monospace;
+}
+
+/* Footer */
+.footer {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 10px; color: #555; padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.footer a { color: #20c997; text-decoration: none; font-weight: 500; }
+.footer a:hover { text-decoration: underline; }

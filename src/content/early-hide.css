@@ -1,0 +1,26 @@
+/*
+ * Clean Velog — Early Hide (document_start)
+ *
+ * 페이지 렌더링 전에 주입되어 포스트 카드를 미리 숨김.
+ * spam-filter.js가 검사 완료 후 cv-checked를 붙이면 다시 보임.
+ * → Flash of Spam 완전 제거.
+ *
+ * 단, /@username 개인 블로그 페이지에서는 적용하지 않음 (JS에서 클래스 제거).
+ */
+
+/* 피드 페이지에서만 적용 — body에 cv-ready 클래스가 붙으면 해제 */
+body:not(.cv-ready) [class*="FlatPostCard"],
+body:not(.cv-ready) [class*="PostCard"],
+body:not(.cv-ready) [class*="flat-post-card"],
+body:not(.cv-ready) [class*="post-card"],
+body:not(.cv-ready) [class*="PostItem"],
+body:not(.cv-ready) [class*="post-item"],
+body:not(.cv-ready) [data-testid*="post"] {
+  visibility: hidden !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+}

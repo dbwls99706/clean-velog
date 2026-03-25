@@ -1,0 +1,67 @@
+/* Clean Velog — Custom Theme CSS Variable Overrides */
+
+body[data-cv-theme="세피아"] {
+  --bg-page1: #f4ecd8 !important;
+  --bg-page2: #efe6cf !important;
+  --bg-element1: #e8dfc8 !important;
+  --bg-element2: #e0d5ba !important;
+  --bg-element3: #d8ccae !important;
+  --bg-element4: #f0e8d2 !important;
+  --text1: #5b4636 !important;
+  --text2: #7a6352 !important;
+  --text3: #9a8878 !important;
+  --text4: #bba894 !important;
+  --border1: #d4c4a8 !important;
+  --border2: #c9b696 !important;
+  --border3: #bda884 !important;
+  --border4: #b09a72 !important;
+  --primary1: #d4a574 !important;
+  --primary2: #c4905e !important;
+  --destructive1: #c0392b !important;
+  --destructive2: #a93226 !important;
+  --button-text: #fff !important;
+}
+
+body[data-cv-theme="미드나이트"] {
+  --bg-page1: #0d1117 !important;
+  --bg-page2: #0d1117 !important;
+  --bg-element1: #161b22 !important;
+  --bg-element2: #1c2129 !important;
+  --bg-element3: #21262d !important;
+  --bg-element4: #282e36 !important;
+  --text1: #c9d1d9 !important;
+  --text2: #a8b2bc !important;
+  --text3: #8b949e !important;
+  --text4: #6e7681 !important;
+  --border1: #21262d !important;
+  --border2: #30363d !important;
+  --border3: #3b424a !important;
+  --border4: #484f58 !important;
+  --primary1: #58a6ff !important;
+  --primary2: #388bfd !important;
+  --destructive1: #f85149 !important;
+  --destructive2: #da3633 !important;
+  --button-text: #fff !important;
+}
+
+body[data-cv-theme="포레스트"] {
+  --bg-page1: #1a2e1a !important;
+  --bg-page2: #1a2e1a !important;
+  --bg-element1: #223522 !important;
+  --bg-element2: #2a3d2a !important;
+  --bg-element3: #324532 !important;
+  --bg-element4: #3a4d3a !important;
+  --text1: #b8d4b8 !important;
+  --text2: #98be98 !important;
+  --text3: #78a878 !important;
+  --text4: #5a8a5a !important;
+  --border1: #2a3d2a !important;
+  --border2: #3a5a3a !important;
+  --border3: #4a6a4a !important;
+  --border4: #5a7a5a !important;
+  --primary1: #4caf50 !important;
+  --primary2: #388e3c !important;
+  --destructive1: #ef5350 !important;
+  --destructive2: #d32f2f !important;
+  --button-text: #fff !important;
+}

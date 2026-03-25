@@ -1,0 +1,249 @@
+/* Clean Velog — Floating Table of Contents */
+
+/* ═══════════════════════════════════════════════
+   Container
+   ═══════════════════════════════════════════════ */
+
+#cv-toc-panel {
+  position: fixed;
+  top: 80px;
+  right: 24px;
+  width: 240px;
+  max-height: calc(100vh - 120px);
+  background: #1e1e2e;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  z-index: 2147483640;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+#cv-toc-panel.cv-toc-collapsed {
+  width: auto;
+  max-height: none;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+/* ═══════════════════════════════════════════════
+   Header / Toggle Button
+   ═══════════════════════════════════════════════ */
+
+#cv-toc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+}
+
+.cv-toc-collapsed #cv-toc-header {
+  border-bottom: none;
+  padding: 0;
+}
+
+#cv-toc-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #20c997;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cv-toc-collapsed #cv-toc-title {
+  display: none;
+}
+
+#cv-toc-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: #1e1e2e;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  color: #20c997;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 14px;
+  line-height: 1;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  padding: 0;
+}
+
+#cv-toc-toggle:hover {
+  background: #2a2a3e;
+  border-color: #20c997;
+}
+
+#cv-toc-toggle svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+/* ═══════════════════════════════════════════════
+   TOC List
+   ═══════════════════════════════════════════════ */
+
+#cv-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0;
+  overflow-y: auto;
+  flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+}
+
+#cv-toc-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+#cv-toc-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#cv-toc-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+}
+
+.cv-toc-collapsed #cv-toc-list {
+  display: none;
+}
+
+/* ═══════════════════════════════════════════════
+   TOC Items
+   ═══════════════════════════════════════════════ */
+
+.cv-toc-item {
+  margin: 0;
+  padding: 0;
+}
+
+.cv-toc-link {
+  display: block;
+  padding: 4px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #a0a0b8;
+  text-decoration: none;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cv-toc-link:hover {
+  color: #d0d0e0;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.cv-toc-link.cv-toc-active {
+  color: #20c997;
+  border-left-color: #20c997;
+  background: rgba(32, 201, 151, 0.06);
+  font-weight: 600;
+}
+
+/* Heading depth indentation */
+.cv-toc-h2 .cv-toc-link {
+  padding-left: 28px;
+}
+
+.cv-toc-h3 .cv-toc-link {
+  padding-left: 42px;
+  font-size: 11px;
+}
+
+/* ═══════════════════════════════════════════════
+   Empty state
+   ═══════════════════════════════════════════════ */
+
+#cv-toc-empty {
+  padding: 16px 14px;
+  font-size: 11px;
+  color: #606078;
+  text-align: center;
+}
+
+/* ═══════════════════════════════════════════════
+   Light theme
+   ═══════════════════════════════════════════════ */
+
+[data-theme="light"] #cv-toc-panel {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] #cv-toc-panel.cv-toc-collapsed {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-theme="light"] #cv-toc-header {
+  border-bottom-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] #cv-toc-toggle {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.12);
+  color: #20c997;
+}
+
+[data-theme="light"] #cv-toc-toggle:hover {
+  background: #f5f5f5;
+  border-color: #20c997;
+}
+
+[data-theme="light"] .cv-toc-link {
+  color: #666680;
+}
+
+[data-theme="light"] .cv-toc-link:hover {
+  color: #333348;
+  background: rgba(0, 0, 0, 0.03);
+}
+
+[data-theme="light"] .cv-toc-link.cv-toc-active {
+  color: #12b886;
+  border-left-color: #12b886;
+  background: rgba(18, 184, 134, 0.06);
+}
+
+[data-theme="light"] #cv-toc-list::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+[data-theme="light"] #cv-toc-list {
+  scrollbar-color: rgba(0, 0, 0, 0.12) transparent;
+}
+
+[data-theme="light"] #cv-toc-empty {
+  color: #999;
+}
+
+/* ═══════════════════════════════════════════════
+   Responsive — hide on narrow screens
+   ═══════════════════════════════════════════════ */
+
+@media (max-width: 1280px) {
+  #cv-toc-panel {
+    display: none !important;
+  }
+}

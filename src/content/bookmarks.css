@@ -1,0 +1,154 @@
+/* Clean Velog — Bookmark Styles */
+
+/* 포스트 페이지 북마크 버튼 (좌측 사이드바) */
+.cv-bookmark-sidebar {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #1e1e2e;
+  color: #999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+  transition: all 0.2s ease;
+  margin-top: 16px;
+  padding: 0;
+  z-index: 100;
+}
+.cv-bookmark-sidebar:hover { border-color: #20c997; transform: scale(1.05); color: #20c997; }
+.cv-bookmark-sidebar.cv-bookmarked { background: rgba(32, 201, 151, 0.15); border-color: #20c997; }
+
+[data-theme="light"] .cv-bookmark-sidebar,
+body:not([data-theme="dark"]) .cv-bookmark-sidebar {
+  background: #f8f9fa; border-color: #f1f3f5; box-shadow: rgba(0, 0, 0, 0.08) 0px 4px 16px 0px; color: #868e96;
+}
+[data-theme="light"] .cv-bookmark-sidebar.cv-bookmarked,
+body:not([data-theme="dark"]) .cv-bookmark-sidebar.cv-bookmarked {
+  background: #e6fcf5; border-color: #20c997;
+}
+
+/* 포스트 페이지 북마크 버튼 (제목 아래 인라인) */
+.cv-bookmark-inline {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #868e96;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 12px;
+  padding: 0;
+  transition: color 0.15s ease;
+  vertical-align: middle;
+}
+.cv-bookmark-inline:hover, .cv-bookmark-inline.cv-bookmarked { color: #20c997; }
+.cv-bookmark-inline svg { width: 18px; height: 18px; }
+
+/* 포스트 페이지 북마크 버튼 (플로팅 기본) */
+.cv-bookmark-floating {
+  position: fixed;
+  top: 100px;
+  right: 24px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #1e1e2e;
+  color: #999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 10000;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+  transition: all 0.2s ease;
+}
+
+@media (min-width: 1366px) {
+  .cv-bookmark-floating {
+    right: auto;
+    left: 50%;
+    margin-left: 420px;
+  }
+}
+
+.cv-bookmark-floating svg { width: 28px; height: 28px; }
+.cv-bookmark-floating:hover { transform: scale(1.1); border-color: #20c997; }
+.cv-bookmark-floating.cv-bookmarked { background: rgba(32, 201, 151, 0.15); border-color: #20c997; }
+[data-theme="light"] .cv-bookmark-floating,
+body:not([data-theme="dark"]) .cv-bookmark-floating {
+  background: #fff; border-color: #ddd; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* 피드 카드 북마크 아이콘 */
+.cv-card-bookmark {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: none;
+  background: rgba(0, 0, 0, 0.5);
+  color: #ccc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  z-index: 10;
+  padding: 0;
+}
+
+*:hover > .cv-card-bookmark,
+.cv-card-bookmark.cv-bookmarked {
+  opacity: 1;
+}
+
+.cv-card-bookmark:hover {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+[data-theme="light"] .cv-card-bookmark,
+body:not([data-theme="dark"]) .cv-card-bookmark {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+[data-theme="light"] .cv-card-bookmark:hover,
+body:not([data-theme="dark"]) .cv-card-bookmark:hover {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+/* 토스트 */
+#cv-bookmark-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: #1a1a2e;
+  color: #e0e0e0;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  z-index: 2147483647;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+  pointer-events: none;
+}
+
+#cv-bookmark-toast.cv-toast-show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+[data-theme="light"] #cv-bookmark-toast,
+body:not([data-theme="dark"]) #cv-bookmark-toast {
+  background: #333;
+  color: #fff;
+}

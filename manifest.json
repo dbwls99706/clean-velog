@@ -1,0 +1,64 @@
+{
+  "manifest_version": 3,
+  "name": "Clean Velog",
+  "version": "2.0.0",
+  "author": "dbwls99706",
+  "description": "벨로그 스팸 필터링 + 완전한 검색 정렬 + 플로팅 북마크 + 팔로우 피드 동기화",
+  "permissions": ["storage", "alarms", "notifications"],
+  "host_permissions": ["https://velog.io/*"],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://velog.io/*"],
+      "css": ["src/content/early-hide.css"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://velog.io/*"],
+      "js": ["src/content/spam-filter.js"],
+      "css": ["src/content/clean-velog.css"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://velog.io/*"],
+      "js": ["src/content/feed-sort.js"],
+      "css": ["src/content/feed-sort.css"],
+      "run_at": "document_idle"
+    },
+
+    {
+      "matches": ["https://velog.io/*"],
+      "js": ["src/content/keyboard-shortcuts.js"],
+      "css": ["src/content/keyboard-shortcuts.css"],
+      "run_at": "document_idle"
+    },
+
+    {
+      "matches": ["https://velog.io/*"],
+      "js": ["src/content/bookmarks.js"],
+      "css": ["src/content/bookmarks.css"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://velog.io/*"],
+      "js": ["src/content/preview-enhance.js"],
+      "css": ["src/content/preview-enhance.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  }
+}

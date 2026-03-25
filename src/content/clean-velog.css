@@ -1,0 +1,63 @@
+/* Clean Velog — Content Styles */
+
+.cv-hidden {
+  display: none !important;
+}
+
+.cv-dimmed {
+  opacity: 0.12 !important;
+  position: relative;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.3s ease;
+}
+
+.cv-dimmed::after {
+  content: '\1F6AB  \uC2A4\uD338  \uCC28\uB2E8\uB428';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  padding: 6px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  pointer-events: none;
+  z-index: 10;
+  white-space: nowrap;
+}
+
+/* 알림 토스트 */
+#cv-notice {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 2147483647;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  transform: translateY(80px);
+  opacity: 0;
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#cv-notice.cv-notice-show {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* velog 라이트 모드 대응 */
+[data-theme="light"] .cv-dimmed::after,
+body:not([data-theme="dark"]) .cv-dimmed::after {
+  background: rgba(0, 0, 0, 0.75);
+}

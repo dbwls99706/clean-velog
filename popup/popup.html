@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clean Velog</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="logo">
+        <span class="logo-icon" aria-hidden="true">&#x1F9F9;</span>
+        <h1>Clean Velog</h1>
+      </div>
+      <label class="toggle" title="필터 on/off">
+        <input type="checkbox" id="toggle-filter" checked>
+        <span class="toggle-slider" aria-hidden="true"></span>
+        <span class="sr-only">스팸 필터 토글</span>
+      </label>
+    </header>
+
+    <nav class="tab-nav" aria-label="기능 탭">
+      <button class="tab-btn active" data-tab="filter">필터</button>
+      <button class="tab-btn" data-tab="bookmarks">북마크</button>
+    </nav>
+
+    <!-- 필터 탭 -->
+    <div class="tab-panel active" id="tab-filter">
+      <section class="stats" aria-label="차단 통계">
+        <div class="stat-card">
+          <span class="stat-value" id="session-count">0</span>
+          <span class="stat-label">이번 세션</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="total-count">0</span>
+          <span class="stat-label">총 차단</span>
+        </div>
+      </section>
+
+      <section class="actions" aria-label="차단 글 보기">
+        <button id="btn-show-blocked" class="btn btn-secondary" type="button">
+          &#x1F441;&#xFE0F; 차단된 글 보기
+        </button>
+        <button id="btn-hide-blocked" class="btn btn-secondary" type="button" hidden>
+          &#x1F648; 다시 숨기기
+        </button>
+      </section>
+
+      <section class="keywords-section" aria-label="커스텀 키워드 관리">
+        <h2>커스텀 키워드</h2>
+        <p class="section-desc">추가로 차단할 키워드</p>
+        <div class="keyword-input-wrap">
+          <input type="text" id="keyword-input" placeholder="키워드 입력 후 Enter"
+                 maxlength="50" autocomplete="off" spellcheck="false"
+                 aria-label="차단 키워드 입력">
+          <button id="btn-add-keyword" class="btn btn-primary btn-sm" type="button">추가</button>
+        </div>
+        <div class="keyword-tags" id="keyword-tags" role="list" aria-label="등록된 키워드 목록"></div>
+      </section>
+    </div>
+
+    <!-- 북마크 탭 -->
+    <div class="tab-panel" id="tab-bookmarks">
+      <section class="bookmark-section">
+        <h2>저장한 글</h2>
+        <p class="section-desc">포스트에서 북마크 버튼으로 저장한 글 목록</p>
+        <div class="bookmark-filter">
+          <input type="text" id="bookmark-search" class="bookmark-search" placeholder="북마크 검색...">
+        </div>
+        <div class="bookmark-list" id="bookmark-list">
+          <p class="empty-state">저장된 북마크가 없습니다</p>
+        </div>
+      </section>
+    </div>
+
+
+
+    <footer class="footer">
+      <span>Clean Velog v2.0.0</span>
+      <a href="https://github.com/dbwls99706/clean-velog" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

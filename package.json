@@ -1,0 +1,18 @@
+{
+  "name": "clean-velog",
+  "version": "2.0.0",
+  "description": "Velog 스팸 필터링 + 검색 정렬 + 리더 모드 + 북마크 + 팔로우 알림 크롬 확장 프로그램",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node test/spam-filter.test.js",
+    "zip": "node scripts/zip.js",
+    "lint": "eslint src/ popup/"
+  },
+  "devDependencies": {
+    "@crxjs/vite-plugin": "^2.0.0-beta.28",
+    "vite": "^5.4.0",
+    "archiver": "^7.0.0"
+  }
+}

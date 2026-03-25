@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node test/spam-filter.test.js)",
+      "Bash(node -e \":*)"
+    ]
+  }
+}
