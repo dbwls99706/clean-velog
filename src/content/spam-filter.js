@@ -67,6 +67,8 @@
   //  상태
   // ═══════════════════════════════════════════════
 
+  const SPAM_AUTHOR_THRESHOLD = 2;
+
   const state = {
     enabled: true,
     blockedCount: 0,
@@ -80,8 +82,27 @@
   let observer = null;
   let noticeTimer = null;
 
+  // 계정 기반 차단: 스팸 2개 이상 감지된 작성자
+  var spamAuthors = new Set();
+  var authorSpamCount = {};
+
   function rebuildMergedKeywords() {
     mergedKeywords = [...BUILTIN_KEYWORDS, ...state.customKeywords];
+  }
+
+  /**
+   * 포스트 카드에서 작성자 username을 추출한다.
+   * a[href^="/@username/..."] 형식의 링크에서 username 부분을 반환.
+   */
+  function extractAuthor(card) {
+    var links = card.querySelectorAll('a[href^="/@"]');
+    for (var i = 0; i < links.length; i++) {
+      var href = links[i].getAttribute('href');
+      if (!href) continue;
+      var match = href.match(/^\/@([^/?#/]+)/);
+      if (match) return match[1];
+    }
+    return null;
   }
 
   // ═══════════════════════════════════════════════
@@ -358,6 +379,12 @@
     }
   }
 
+  function blockCard(card, reason) {
+    card.classList.add('cv-hidden');
+    card.dataset.cvBlocked = '1';
+    if (reason) card.dataset.cvBlockReason = reason;
+  }
+
   function filterPosts() {
     if (!state.enabled || isFiltering) {
       revealPage();
@@ -367,7 +394,9 @@
     try {
       var cards = getPostCards();
       var newlyBlocked = 0;
+      var newSpamAuthors = false;
 
+      // 1차: 스팸 감지 + 이미 차단된 작성자 처리
       for (var i = 0; i < cards.length; i++) {
         var card = cards[i];
         if (card.dataset.cvChecked === '1') continue;
@@ -375,12 +404,45 @@
 
         if (!card.isConnected) continue;
 
-        if (isSpam(card.textContent || '')) {
-          card.classList.add('cv-hidden');
-          card.dataset.cvBlocked = '1';
+        var author = extractAuthor(card);
+
+        // 이미 스팸 작성자로 판정된 계정이면 즉시 차단
+        if (author && spamAuthors.has(author)) {
+          blockCard(card, 'author');
           newlyBlocked++;
           state.blockedCount++;
           state.sessionBlocked++;
+          continue;
+        }
+
+        if (isSpam(card.textContent || '')) {
+          blockCard(card, 'content');
+          newlyBlocked++;
+          state.blockedCount++;
+          state.sessionBlocked++;
+
+          if (author) {
+            authorSpamCount[author] = (authorSpamCount[author] || 0) + 1;
+            if (authorSpamCount[author] >= SPAM_AUTHOR_THRESHOLD && !spamAuthors.has(author)) {
+              spamAuthors.add(author);
+              newSpamAuthors = true;
+            }
+          }
+        }
+      }
+
+      // 2차: 새로 발견된 스팸 작성자가 있으면 해당 작성자의 나머지 글도 차단
+      if (newSpamAuthors) {
+        for (var j = 0; j < cards.length; j++) {
+          var card2 = cards[j];
+          if (card2.dataset.cvBlocked === '1') continue;
+          var author2 = extractAuthor(card2);
+          if (author2 && spamAuthors.has(author2)) {
+            blockCard(card2, 'author');
+            newlyBlocked++;
+            state.blockedCount++;
+            state.sessionBlocked++;
+          }
         }
       }
 
@@ -466,12 +528,17 @@
     for (var i = 0; i < marked.length; i++) {
       delete marked[i].dataset.cvChecked;
       delete marked[i].dataset.cvBlocked;
+      delete marked[i].dataset.cvBlockReason;
       marked[i].classList.remove('cv-hidden', 'cv-dimmed');
     }
+    // spamAuthors, authorSpamCount는 세션 내 유지 (SPA 이동에도 스팸 작성자 기억)
   }
 
   function resetAndRefilter() {
     clearAllMarks();
+    // 설정 변경 시 스팸 작성자 목록도 초기화 (키워드 변경에 대응)
+    spamAuthors = new Set();
+    authorSpamCount = {};
     state.sessionBlocked = 0;
     updateBadge();
     filterPosts();

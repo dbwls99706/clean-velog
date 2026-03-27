@@ -250,6 +250,121 @@ test('텔레그램 ID 패턴 감지', function () {
   assert(isSpam('텔레그램: spam_bot 문의'));
 });
 
+// ═══════════════════════════════════════
+//  계정 기반 차단 로직 테스트
+// ═══════════════════════════════════════
+
+var SPAM_AUTHOR_THRESHOLD = 2;
+
+/**
+ * 계정 기반 차단 시뮬레이션: 포스트 목록에서 스팸 작성자 판별 후
+ * 해당 작성자의 모든 글을 차단하는 로직 검증.
+ * (DOM 없이 순수 로직만 테스트)
+ */
+function simulateAccountBlocking(posts) {
+  var spamAuthors = new Set();
+  var authorSpamCount = {};
+  var blocked = new Set();
+
+  // 1차: 스팸 감지 + 작성자별 카운트
+  for (var i = 0; i < posts.length; i++) {
+    var p = posts[i];
+    if (isSpam(p.text)) {
+      blocked.add(i);
+      if (p.author) {
+        authorSpamCount[p.author] = (authorSpamCount[p.author] || 0) + 1;
+        if (authorSpamCount[p.author] >= SPAM_AUTHOR_THRESHOLD) {
+          spamAuthors.add(p.author);
+        }
+      }
+    }
+  }
+
+  // 2차: 스팸 작성자의 나머지 글 차단
+  for (var j = 0; j < posts.length; j++) {
+    if (blocked.has(j)) continue;
+    if (posts[j].author && spamAuthors.has(posts[j].author)) {
+      blocked.add(j);
+    }
+  }
+
+  return { blocked: blocked, spamAuthors: spamAuthors };
+}
+
+section('🚫 계정 기반 차단 (스팸 2개 이상 → 전체 차단)');
+
+test('스팸 2개 이상인 작성자의 모든 글이 차단됨', function () {
+  var posts = [
+    { author: 'spammer1', text: '제천 출장안마 추천 후기' },
+    { author: 'spammer1', text: '제천 출장샵 이용 후기' },
+    { author: 'spammer1', text: '처음 이용이라 걱정했는데 상담부터 친절해서 안심됐어요' },
+    { author: 'legit_user', text: '[AWS] EC2 IAM Role 기반 실습' },
+  ];
+  var result = simulateAccountBlocking(posts);
+  assert(result.blocked.has(0), '스팸 글 #0 차단');
+  assert(result.blocked.has(1), '스팸 글 #1 차단');
+  assert(result.blocked.has(2), '스팸 작성자의 정상 글 #2도 차단');
+  assert(!result.blocked.has(3), '다른 작성자의 정상 글은 통과');
+  assert(result.spamAuthors.has('spammer1'), 'spammer1이 스팸 작성자로 등록');
+});
+
+test('스팸 1개만 감지된 작성자는 차단하지 않음', function () {
+  var posts = [
+    { author: 'user_a', text: '제천 출장안마 추천 후기' },
+    { author: 'user_a', text: '처음 이용이라 걱정했는데 상담부터 친절해서 안심됐어요' },
+    { author: 'user_b', text: '[React] 상태관리 가이드' },
+  ];
+  var result = simulateAccountBlocking(posts);
+  assert(result.blocked.has(0), '스팸 글은 차단');
+  assert(!result.blocked.has(1), '스팸 1개뿐이라 정상 글은 통과');
+  assert(!result.blocked.has(2), '다른 작성자 정상 글 통과');
+  assert(!result.spamAuthors.has('user_a'), '스팸 1개로는 스팸 작성자 아님');
+});
+
+test('작성자 없는 글은 계정 차단에 영향 없음', function () {
+  var posts = [
+    { author: null, text: '제천 출장안마 추천 후기' },
+    { author: null, text: '제주시 출장샵 이용 후기' },
+    { author: 'clean_user', text: '정상 블로그 포스트' },
+  ];
+  var result = simulateAccountBlocking(posts);
+  assert(result.blocked.has(0), '스팸 글 차단');
+  assert(result.blocked.has(1), '스팸 글 차단');
+  assert(!result.blocked.has(2), '정상 글 통과');
+  assert(result.spamAuthors.size === 0, '작성자 없으면 계정 차단 없음');
+});
+
+test('실제 시나리오: 김수진 계정 — 키워드 우회 글도 함께 차단', function () {
+  // 실제 velog에서 관찰된 패턴 재현
+  var posts = [
+    { author: 'kimsoojin', text: '고양 출장샵 실제 이용 후기' },
+    { author: 'kimsoojin', text: '집에서 받는 출장 마사지라서 큰 기대는 안 했는데 생각보다 꽤 괜찮았어요.' },
+    { author: 'kimsoojin', text: '처음 이용이라 걱정했는데 상담부터 친절해서 안심됐어요' },  // 키워드 우회
+    { author: 'kimsoojin', text: '집에서 받는 출장 관리라 가볍게 받아보자는 생각이었는데' },  // 키워드 우회
+    { author: 'dev_user', text: 'Gemini API 사용 방법' },
+  ];
+  var result = simulateAccountBlocking(posts);
+  assert(result.spamAuthors.has('kimsoojin'), '김수진 스팸 작성자로 등록');
+  assert(result.blocked.has(2), '키워드 우회 글 #2도 계정 차단으로 잡힘');
+  assert(result.blocked.has(3), '키워드 우회 글 #3도 계정 차단으로 잡힘');
+  assert(!result.blocked.has(4), '정상 작성자 통과');
+});
+
+test('여러 스팸 작성자 동시 차단', function () {
+  var posts = [
+    { author: 'spam_a', text: '제천 출장안마 추천' },
+    { author: 'spam_a', text: '제천 출장샵 이용' },
+    { author: 'spam_b', text: '제주시 출장안마 추천' },
+    { author: 'spam_b', text: '제주시 출장샵 이용' },
+    { author: 'spam_a', text: '숙소에서 편하게 받았습니다' },  // 우회
+    { author: 'spam_b', text: '다음에도 이용할게요' },  // 우회
+    { author: 'normal', text: 'Docker 컨테이너 입문' },
+  ];
+  var result = simulateAccountBlocking(posts);
+  assert(result.blocked.size === 6, '스팸 작성자 2명의 글 6개 모두 차단');
+  assert(!result.blocked.has(6), '정상 작성자 통과');
+});
+
 // ── 결과 ──
 
 console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
